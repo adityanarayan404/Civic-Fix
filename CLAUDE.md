@@ -322,6 +322,20 @@ Test uploads have created extra images in Cloudinary (`civicfix/` folder). They 
 - Also: mobile hamburger navbar (links from one `getLinks(user)` list), `ToastContext` notifications, search (`src/search.js`) on All Issues + Dashboard, "Load more" (9 per page), `/profile`, landing shows a fixed "100+ issues reported".
 - 20 issue types in 6 groups in `src/issueTypes.js` (`typeLabel()` everywhere; `TypeFilter` component). `OTHER` sends `custom_type`. **Pending backend:** `ALTER TABLE issues ADD COLUMN custom_type VARCHAR(100) NULL AFTER type;` + add `custom_type` to the `POST /api/issues` INSERT. Until then OTHER issues display as "Other".
 - Deploy plan: seed the cloud DB with 100+ realistic demo issues so the landing number is true; include `address` (and `custom_type`) columns in the cloud schema.
+- Git history was rewritten on 13 Dec 2026 to remove Claude co-author trailers (force-pushed). Old hashes mentioned above (`9b1127a`, `9b5b4ba`, `a196d48`, `017430e`, `a88bf42`, `5791bbc`) no longer exist; latest commit is `1c311d2`. The GitHub Contributors list now shows only Aditya.
+- **Git rule (13 Dec 2026):** Claude never runs `git add/commit/push` and never adds attribution trailers. After changes, give Aditya the commands; he commits and pushes himself.
+
+### Next session starts with
+1. (Optional cleanup) `git branch -D backup-before-rewrite` (local backup of the pre-rewrite history).
+2. Backend for "Something else" issue type: `ALTER TABLE issues ADD COLUMN custom_type VARCHAR(100) NULL AFTER type;` + add `custom_type` (3rd position, `custom_type || null`) to the `POST /api/issues` INSERT.
+3. Phase 7b deployment. Aditya creates free accounts first: **Aiven** (MySQL), **Render** (backend), **Vercel** (frontend). Then:
+   - Cloud DB: create the 4 tables (with `address` + `custom_type`), test accounts, 100+ seeded demo issues around Kolkata.
+   - `backend/index.js`: `const PORT = process.env.PORT || 5000;` and CORS allowing the Vercel URL.
+   - `backend/config/db.js`: DB port + SSL options for Aiven.
+   - `frontend/src/api.js`: `API_URL` from `import.meta.env.VITE_API_URL`.
+   - `frontend/vercel.json`: SPA rewrite to `index.html` (otherwise refreshing `/issues/4` 404s).
+   - Render free tier sleeps after 15 min idle (first request ~30-50 s); warn before demos.
+   - Then test the full lifecycle on the live URL and add the live link to the README.
 
 ### Where we stopped (16 Nov 2026)
 - Phases 2–5 built by Claude directly under the new frontend agreement (see Working agreement): auth (AuthContext + localStorage, shared LoginForm with Citizen/Employee/Admin role tabs + post-login role check), portal-style single-screen landing (photo background, 3 frosted step cards, login card), All Issues (status/type filters + "Near me" Haversine sort with distances on cards), Issue detail (photos, map link, timeline, employee staff panel), My Issues, Report Issue (GPS + Cloudinary upload), My Tasks, full **dark mode** (navbar toggle, `.dark` class on `<html>`, localStorage, system default), polish (compressed images, custom favicon, skeleton loaders, hover/fade animations).
