@@ -4,6 +4,8 @@ import { apiFetch } from '../api';
 import { useAuth } from '../context/AuthContext';
 import StatusBadge from '../components/StatusBadge';
 import EmployeePanel from '../components/EmployeePanel';
+import AdminPanel from '../components/AdminPanel';
+import PriorityBadge from '../components/PriorityBadge';
 
 function formatDateTime(dateString) {
   return new Date(dateString).toLocaleString('en-IN', {
@@ -78,9 +80,14 @@ function IssueDetail() {
           </h1>
           <StatusBadge status={issue.status} />
         </div>
-        <p className="text-xs text-stone-400 mb-8">
-          Issue #{issue.id} · Reported {formatDateTime(issue.created_at)}
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-400 mb-8">
+          <span>Issue #{issue.id} · Reported {formatDateTime(issue.created_at)}</span>
+          <PriorityBadge priority={issue.priority} />
         </p>
+
+        {user && user.role === 'ADMIN' && (
+          <AdminPanel issue={issue} onUpdated={() => setReloadKey((k) => k + 1)} />
+        )}
 
         {user && user.role === 'EMPLOYEE' && issue.assigned_to === user.id && (
           <EmployeePanel issue={issue} onUpdated={() => setReloadKey((k) => k + 1)} />
@@ -91,6 +98,14 @@ function IssueDetail() {
             Description
           </h2>
           <p className="text-stone-700 dark:text-stone-300 leading-relaxed">{issue.description}</p>
+          {issue.address && (
+            <>
+              <h2 className="text-[11px] uppercase tracking-[0.25em] text-stone-500 dark:text-stone-400 mt-6 mb-2">
+                Location
+              </h2>
+              <p className="text-stone-700 dark:text-stone-300 leading-relaxed">{issue.address}</p>
+            </>
+          )}
           <a
             href={`https://www.google.com/maps?q=${issue.latitude},${issue.longitude}`}
             target="_blank"

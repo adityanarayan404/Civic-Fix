@@ -51,6 +51,16 @@ function Navbar() {
                   My Tasks
                 </Link>
               )}
+              {user.role === 'ADMIN' && (
+                <>
+                  <Link to="/admin" className="text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white transition-colors">
+                    Dashboard
+                  </Link>
+                  <Link to="/admin/users" className="text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white transition-colors">
+                    Users
+                  </Link>
+                </>
+              )}
               <span className="text-stone-400 normal-case tracking-normal hidden sm:inline">
                 {user.name}
               </span>

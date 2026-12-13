@@ -155,6 +155,7 @@ CREATE TABLE issues (
   description TEXT,
   latitude DECIMAL(10,7) NOT NULL,
   longitude DECIMAL(10,7) NOT NULL,
+  address VARCHAR(255) NULL,               -- readable address + landmark (added 13 Dec 2026)
   image_url TEXT,                          -- citizen's "before" photo
   resolved_image_url TEXT,                 -- staff "after" photo (added 13 Oct 2026)
   priority VARCHAR(20) DEFAULT 'MEDIUM',   -- LOW / MEDIUM / HIGH / CRITICAL (no route sets it yet)
@@ -207,7 +208,7 @@ Base URL: `http://localhost:5000`. Protected routes need the header `Authorizati
 | POST | `/api/auth/register` | Public | Body: `name, email, password`. **Role is always `CITIZEN`** (role in body is ignored) |
 | POST | `/api/auth/login` | Public | Returns `{ message, token, user: { id, name, email, role } }`. JWT payload `{ id, role }`, expires `1d` |
 | GET | `/api/users` | `verifyToken` + `requireRole('ADMIN')` | id, name, email, role (no password) |
-| POST | `/api/issues` | `verifyToken` | Body: `type, description, latitude, longitude`. `user_id` comes from `req.user.id`, never the body |
+| POST | `/api/issues` | `verifyToken` | Body: `type, description, latitude, longitude, address` (address optional; frontend geocodes it via OpenStreetMap Nominatim). `user_id` comes from `req.user.id`, never the body |
 | GET | `/api/issues` | Public | All issues, JOIN users for `reported_by`, newest first |
 | GET | `/api/issues/mine` | `verifyToken` | Citizen's own issues (`WHERE user_id = req.user.id`), newest first. Returns `[]` if none |
 | GET | `/api/issues/assigned` | `verifyToken` + `requireRole('EMPLOYEE')` | Employee's current tasks (`WHERE assigned_to = req.user.id`). Admins get 403 |

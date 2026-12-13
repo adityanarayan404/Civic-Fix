@@ -39,7 +39,7 @@ function LoginForm({ autoFocus = false }) {
       }
 
       login(data.token, data.user);
-      navigate('/');
+      navigate(data.user.role === 'ADMIN' ? '/admin' : '/');
     } catch (err) {
       setError(err.message);
     } finally {

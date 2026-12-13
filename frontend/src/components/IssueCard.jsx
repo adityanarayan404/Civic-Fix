@@ -43,6 +43,9 @@ function IssueCard({ issue, distance }) {
         <p className="text-sm text-stone-500 dark:text-stone-400 leading-relaxed line-clamp-2 mb-4">
           {issue.description}
         </p>
+        {issue.address && (
+          <p className="text-xs text-stone-500 dark:text-stone-400 truncate -mt-2 mb-3">📍 {issue.address}</p>
+        )}
         <p className="text-xs text-stone-400">
           {issue.reported_by ? `Reported by ${issue.reported_by} · ` : ''}
           {formatDate(issue.created_at)}

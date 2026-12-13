@@ -30,12 +30,12 @@ app.get('/api/users', verifyToken, requireRole('ADMIN'), async (req, res) => {
 });
 app.post('/api/issues', verifyToken, async (req, res) => {
   try {
-    const { type, description, latitude, longitude } = req.body;
+    const { type, description, latitude, longitude, address } = req.body;
     const userId = req.user.id;
 
     const [result] = await db.query(
-      'INSERT INTO issues (user_id, type, description, latitude, longitude) VALUES (?, ?, ?, ?, ?)',
-      [userId, type, description, latitude, longitude]
+      'INSERT INTO issues (user_id, type, description, latitude, longitude, address) VALUES (?, ?, ?, ?, ?, ?)',
+      [userId, type, description, latitude, longitude, address || null]
     );
 
     res.status(201).json({

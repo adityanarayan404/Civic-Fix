@@ -1,0 +1,161 @@
+import { useEffect, useState } from 'react';
+import { apiFetch } from '../api';
+
+const priorities = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
+
+function AdminPanel({ issue, onUpdated }) {
+  const [employees, setEmployees] = useState([]);
+  const [employeeId, setEmployeeId] = useState('');
+  const [comment, setComment] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  // Only employees can be assigned, so filter the full user list down to them
+  useEffect(() => {
+    async function loadEmployees() {
+      try {
+        const users = await apiFetch('/api/users');
+        setEmployees(users.filter((u) => u.role === 'EMPLOYEE'));
+      } catch (err) {
+        setError(err.message);
+      }
+    }
+    loadEmployees();
+  }, []);
+
+  // Mirrors the backend rules: verify only from REPORTED, assign only after verify and before resolve
+  const canVerify = issue.status === 'REPORTED';
+  const canAssign = issue.status !== 'REPORTED' && issue.status !== 'RESOLVED';
+  const currentAssignee = employees.find((e) => e.id === issue.assigned_to);
+
+  // One helper for all three actions: run the request, show errors, reload the page data
+  async function runAction(request) {
+    setError('');
+    setLoading(true);
+    try {
+      await request();
+      setComment('');
+      setEmployeeId('');
+      onUpdated();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function handleVerify() {
+    runAction(() =>
+      apiFetch(`/api/issues/${issue.id}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: 'VERIFIED', comment })
+      })
+    );
+  }
+
+  function handleAssign(e) {
+    e.preventDefault();
+    runAction(() =>
+      apiFetch(`/api/issues/${issue.id}/assign`, {
+        method: 'POST',
+        body: JSON.stringify({ employee_id: Number(employeeId) })
+      })
+    );
+  }
+
+  function handlePriority(e) {
+    const priority = e.target.value;
+    runAction(() =>
+      apiFetch(`/api/issues/${issue.id}/priority`, {
+        method: 'PATCH',
+        body: JSON.stringify({ priority })
+      })
+    );
+  }
+
+  const inputClass =
+    'w-full bg-white dark:bg-stone-950 border border-stone-300 dark:border-stone-700 rounded-md px-4 py-2.5 text-sm text-stone-900 dark:text-stone-100 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:border-stone-900 dark:focus:border-stone-400 transition-colors';
+  const buttonClass =
+    'bg-stone-900 dark:bg-white text-white dark:text-stone-900 text-sm font-medium rounded-md px-5 py-2.5 hover:bg-stone-700 dark:hover:bg-stone-200 transition-colors disabled:opacity-50';
+  const labelClass = 'block text-[11px] uppercase tracking-[0.2em] text-stone-500 dark:text-stone-400 mb-2';
+
+  return (
+    <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl p-6 mb-6">
+      <h2 className="text-[11px] uppercase tracking-[0.25em] text-stone-500 dark:text-stone-400 mb-5">
+        Admin panel
+      </h2>
+
+      {error && (
+        <p className="border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-300 text-sm px-4 py-3 mb-5 rounded-md">
+          {error}
+        </p>
+      )}
+
+      <div className="grid sm:grid-cols-2 gap-6">
+        {/* priority: can be changed at any stage */}
+        <div>
+          <label className={labelClass}>Priority</label>
+          <select value={issue.priority} onChange={handlePriority} disabled={loading} className={inputClass}>
+            {priorities.map((p) => (
+              <option key={p} value={p}>{p}</option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <p className={labelClass}>Assigned to</p>
+          <p className="text-sm text-stone-900 dark:text-stone-100 py-2.5">
+            {currentAssignee ? currentAssignee.name : issue.assigned_to ? `User #${issue.assigned_to}` : 'Nobody yet'}
+          </p>
+        </div>
+      </div>
+
+      {canVerify && (
+        <div className="mt-6 pt-6 border-t border-stone-200 dark:border-stone-800">
+          <label className={labelClass}>Verify report</label>
+          <div className="flex flex-col sm:flex-row gap-3">
+            <input
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              placeholder="Comment (optional), e.g. Confirmed on site"
+              className={inputClass}
+            />
+            <button onClick={handleVerify} disabled={loading} className={`${buttonClass} shrink-0`}>
+              {loading ? 'Saving...' : 'Verify issue'}
+            </button>
+          </div>
+          <p className="text-xs text-stone-400 mt-2">An issue must be verified before it can be assigned.</p>
+        </div>
+      )}
+
+      {canAssign && (
+        <form onSubmit={handleAssign} className="mt-6 pt-6 border-t border-stone-200 dark:border-stone-800">
+          <label className={labelClass}>{issue.assigned_to ? 'Reassign' : 'Assign to employee'}</label>
+          <div className="flex flex-col sm:flex-row gap-3">
+            <select
+              value={employeeId}
+              onChange={(e) => setEmployeeId(e.target.value)}
+              required
+              className={inputClass}
+            >
+              <option value="">Select an employee</option>
+              {employees.map((emp) => (
+                <option key={emp.id} value={emp.id} disabled={emp.id === issue.assigned_to}>
+                  {emp.name} ({emp.email}){emp.id === issue.assigned_to ? ' · current' : ''}
+                </option>
+              ))}
+            </select>
+            <button type="submit" disabled={loading || !employeeId} className={`${buttonClass} shrink-0`}>
+              {loading ? 'Saving...' : issue.assigned_to ? 'Reassign' : 'Assign'}
+            </button>
+          </div>
+          {issue.status === 'IN_PROGRESS' && (
+            <p className="text-xs text-stone-400 mt-2">Reassigning moves the issue back to ASSIGNED.</p>
+          )}
+        </form>
+      )}
+    </div>
+  );
+}
+
+export default AdminPanel;
