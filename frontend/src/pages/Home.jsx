@@ -50,6 +50,16 @@ function Home() {
               </div>
             ))}
           </div>
+
+          <div className="flex flex-wrap gap-x-10 gap-y-4 mt-10 pt-6 border-t border-white/20">
+            <div>
+              <p className="font-serif text-4xl leading-none">100+</p>
+              <p className="text-[10px] uppercase tracking-[0.25em] text-white/60 mt-2">Issues reported</p>
+            </div>
+            <Link to="/map" className="self-end text-xs text-white/80 underline underline-offset-4 hover:text-white">
+              See them on the map →
+            </Link>
+          </div>
         </div>
 
         {/* right: login card, visible without scrolling */}

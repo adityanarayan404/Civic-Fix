@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../api';
+import { useToast } from '../context/ToastContext';
 
 const priorities = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
 
 function AdminPanel({ issue, onUpdated }) {
+  const { showToast } = useToast();
   const [employees, setEmployees] = useState([]);
   const [employeeId, setEmployeeId] = useState('');
   const [comment, setComment] = useState('');
@@ -29,13 +31,14 @@ function AdminPanel({ issue, onUpdated }) {
   const currentAssignee = employees.find((e) => e.id === issue.assigned_to);
 
   // One helper for all three actions: run the request, show errors, reload the page data
-  async function runAction(request) {
+  async function runAction(request, successMessage) {
     setError('');
     setLoading(true);
     try {
       await request();
       setComment('');
       setEmployeeId('');
+      showToast(successMessage);
       onUpdated();
     } catch (err) {
       setError(err.message);
@@ -49,17 +52,21 @@ function AdminPanel({ issue, onUpdated }) {
       apiFetch(`/api/issues/${issue.id}/status`, {
         method: 'PATCH',
         body: JSON.stringify({ status: 'VERIFIED', comment })
-      })
+      }),
+      'Issue verified'
     );
   }
 
   function handleAssign(e) {
     e.preventDefault();
-    runAction(() =>
-      apiFetch(`/api/issues/${issue.id}/assign`, {
-        method: 'POST',
-        body: JSON.stringify({ employee_id: Number(employeeId) })
-      })
+    const employee = employees.find((emp) => emp.id === Number(employeeId));
+    runAction(
+      () =>
+        apiFetch(`/api/issues/${issue.id}/assign`, {
+          method: 'POST',
+          body: JSON.stringify({ employee_id: Number(employeeId) })
+        }),
+      `Assigned to ${employee ? employee.name : 'employee'}`
     );
   }
 
@@ -69,7 +76,8 @@ function AdminPanel({ issue, onUpdated }) {
       apiFetch(`/api/issues/${issue.id}/priority`, {
         method: 'PATCH',
         body: JSON.stringify({ priority })
-      })
+      }),
+      `Priority set to ${priority}`
     );
   }
 

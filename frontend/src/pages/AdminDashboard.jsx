@@ -4,9 +4,11 @@ import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../api';
 import StatusBadge from '../components/StatusBadge';
 import PriorityBadge from '../components/PriorityBadge';
+import { matchesSearch } from '../search';
+import { typeLabel } from '../issueTypes';
+import TypeFilter from '../components/TypeFilter';
 
 const statuses = ['REPORTED', 'VERIFIED', 'ASSIGNED', 'IN_PROGRESS', 'RESOLVED'];
-const typeOptions = ['ALL', 'POTHOLE', 'STREET_LIGHT', 'GARBAGE', 'WATER_LEAKAGE'];
 const priorityOptions = ['ALL', 'CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
 
 // What the admin should do next for each status (null = nothing for the admin)
@@ -33,6 +35,7 @@ function AdminDashboard() {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [typeFilter, setTypeFilter] = useState('ALL');
   const [priorityFilter, setPriorityFilter] = useState('ALL');
+  const [search, setSearch] = useState('');
 
   useEffect(() => {
     if (!user || user.role !== 'ADMIN') return;
@@ -67,7 +70,8 @@ function AdminDashboard() {
   const visibleIssues = issues
     .filter((issue) => statusFilter === 'ALL' || issue.status === statusFilter)
     .filter((issue) => typeFilter === 'ALL' || issue.type === typeFilter)
-    .filter((issue) => priorityFilter === 'ALL' || issue.priority === priorityFilter);
+    .filter((issue) => priorityFilter === 'ALL' || issue.priority === priorityFilter)
+    .filter((issue) => matchesSearch(issue, search.trim()));
 
   function assigneeName(id) {
     if (!id) return '—';
@@ -127,11 +131,14 @@ function AdminDashboard() {
 
         {/* filter bar */}
         <div className="flex flex-wrap items-center gap-3 mb-6">
-          <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} className={selectClass}>
-            {typeOptions.map((t) => (
-              <option key={t} value={t}>{t === 'ALL' ? 'All types' : t.replace('_', ' ')}</option>
-            ))}
-          </select>
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search #id, description, address..."
+            className={`${selectClass} w-full sm:w-72 placeholder-stone-400 dark:placeholder-stone-500`}
+          />
+          <TypeFilter value={typeFilter} onChange={setTypeFilter} className={selectClass} />
           <select value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value)} className={selectClass}>
             {priorityOptions.map((p) => (
               <option key={p} value={p}>{p === 'ALL' ? 'All priorities' : p}</option>
@@ -189,7 +196,7 @@ function AdminDashboard() {
                     className="border-b border-stone-100 dark:border-stone-800/60 last:border-0 hover:bg-stone-50 dark:hover:bg-stone-800/40 cursor-pointer transition-colors"
                   >
                     <td className="px-5 py-4 text-stone-400">{issue.id}</td>
-                    <td className="px-5 py-4 font-medium whitespace-nowrap">{issue.type.replace('_', ' ')}</td>
+                    <td className="px-5 py-4 font-medium max-w-[220px] truncate" title={typeLabel(issue)}>{typeLabel(issue)}</td>
                     <td className="px-5 py-4 text-stone-600 dark:text-stone-300 whitespace-nowrap">{issue.reported_by}</td>
                     <td className="px-5 py-4"><PriorityBadge priority={issue.priority} /></td>
                     <td className="px-5 py-4"><StatusBadge status={issue.status} /></td>

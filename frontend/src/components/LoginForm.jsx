@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../api';
+import { useToast } from '../context/ToastContext';
 import PasswordInput from './PasswordInput';
 
 const roles = [
@@ -18,6 +19,7 @@ function LoginForm({ autoFocus = false }) {
   const [loading, setLoading] = useState(false);
 
   const { login } = useAuth();
+  const { showToast } = useToast();
   const navigate = useNavigate();
 
   async function handleLogin(e) {
@@ -39,6 +41,7 @@ function LoginForm({ autoFocus = false }) {
       }
 
       login(data.token, data.user);
+      showToast(`Welcome back, ${data.user.name}`);
       navigate(data.user.role === 'ADMIN' ? '/admin' : '/');
     } catch (err) {
       setError(err.message);

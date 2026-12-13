@@ -23,3 +23,28 @@
 .fade-up {
   animation: fade-up 0.45s ease-out both;
 }
+
+/* dark map: invert the light OpenStreetMap tiles, then rotate hues back so water stays blue */
+.dark .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9);
+}
+
+.leaflet-container {
+  font-family: var(--font-sans);
+}
+
+/* toast slide-in */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.toast-in {
+  animation: toast-in 0.25s ease-out both;
+}

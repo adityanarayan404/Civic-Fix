@@ -2,7 +2,7 @@
 
 **A full-stack civic engagement platform that streamlines how communities report, track and resolve public infrastructure issues.**
 
-CivicFix enables citizens to report infrastructure concerns such as road damage, faulty street lighting, waste management problems and water supply leakages, supported by photographic evidence and precise geolocation. Municipal authorities manage these reports through a role-based workflow of verification, assignment and resolution, while a complete audit trail gives citizens full visibility into the progress of every report, from submission to resolution.
+CivicFix enables citizens to report infrastructure concerns such as road damage, open manholes, faulty street lighting, blocked drains, waste management problems and water supply leakages, supported by photographic evidence and precise geolocation. Municipal authorities manage these reports through a role-based workflow of verification, assignment and resolution, while a complete audit trail gives citizens full visibility into the progress of every report, from submission to resolution.
 
 ![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat&logo=nodedotjs&logoColor=white)
 ![Express](https://img.shields.io/badge/Express-000000?style=flat&logo=express&logoColor=white)
@@ -12,6 +12,8 @@ CivicFix enables citizens to report infrastructure concerns such as road damage,
 ![React](https://img.shields.io/badge/React-61DAFB?style=flat&logo=react&logoColor=black)
 ![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat&logo=vite&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-06B6D4?style=flat&logo=tailwindcss&logoColor=white)
+![Leaflet](https://img.shields.io/badge/Leaflet-199900?style=flat&logo=leaflet&logoColor=white)
+![OpenStreetMap](https://img.shields.io/badge/OpenStreetMap-7EBC6F?style=flat&logo=openstreetmap&logoColor=white)
 
 ---
 
@@ -23,11 +25,11 @@ Reporting a civic problem is often slow and opaque. Complaints get lost between 
 
 CivicFix is built around three ideas:
 
-1. **Structured reporting.** Every issue has a type, a description, precise coordinates and a photo, so staff know exactly what the problem is and where it is.
+1. **Structured reporting.** Every issue has a category, a description, precise coordinates, a readable address and a photo, so staff know exactly what the problem is and where it is.
 2. **Role-based workflow.** Citizens report, administrators verify and assign, and employees resolve. Each role can only perform the actions it is responsible for, and every issue moves through a fixed lifecycle.
 3. **Full transparency.** Every status change and assignment is stored in an audit trail recording who made it, when, and why, and citizens can view that timeline at any time.
 
-> **Project status:** The backend (REST API, authentication, database and image storage) is complete and tested. The citizen and employee experiences of the React frontend are complete: authentication with role-based navigation, reporting with GPS and photo upload, browsing with filters and distance-based sorting, full issue timelines, the employee resolution workflow, and light and dark themes. The admin dashboard, map view and deployment are next.
+> **Project status:** The backend (REST API, authentication, database and image storage) and the React frontend are feature-complete for all three roles. Citizens report issues by GPS, typed address or a tap on the map; administrators verify, prioritize and assign them from a dashboard; employees resolve them with proof-of-work photos; and every issue can be followed on a city-wide map and a full timeline. The interface is mobile-friendly, with light and dark themes. Deployment is next.
 
 ---
 
@@ -35,10 +37,15 @@ CivicFix is built around three ideas:
 
 **For citizens**
 - Register and log in securely
-- Report an issue with a category, description, GPS location and photo
-- View a personal list of every issue they have reported
+- Report an issue from 20 categories across roads, water and drainage, sanitation, electrical and traffic, and parks, or describe a new kind of problem in their own words
+- Set the location in three ways: current GPS position, a typed address, or a tap on the map, with a landmark field for the exact spot, so issues can be reported later from home
+- Attach a photo as evidence
+- View a personal list of every issue they have reported, and a profile with their reporting statistics
 - Track the current status and complete history of any issue
-- Browse all community reports, filter them by status and type, and sort them by distance from their own location
+
+**For everyone**
+- Browse all community reports, with search, status and category filters, and sorting by distance from their own location
+- Explore every issue on a city-wide map, colour-coded by status
 
 **For municipal employees**
 - View the list of issues currently assigned to them
@@ -46,9 +53,11 @@ CivicFix is built around three ideas:
 - Upload "after" photos of completed work, kept alongside the citizen's original photo
 
 **For administrators**
+- Monitor every issue from a dashboard with live counts per status, filters, search and a "next step" indicator for issues awaiting action
 - Verify incoming reports before any work is assigned
+- Set the priority of each issue, from low to critical
 - Assign verified issues to employees, and reassign them when needed
-- View the list of registered users
+- View and filter the list of registered users by role
 
 ---
 
@@ -61,8 +70,9 @@ CivicFix is built around three ideas:
 | Authentication | JSON Web Tokens, bcrypt |
 | Image storage | Cloudinary, Multer |
 | Frontend | React, Vite, React Router, Context API |
-| Styling | Tailwind CSS, light and dark themes |
-| Maps | Mapbox or Google Maps *(planned)* |
+| Styling | Tailwind CSS, responsive layout, light and dark themes |
+| Maps | Leaflet with OpenStreetMap tiles |
+| Geocoding | OpenStreetMap Nominatim (address search and reverse lookup) |
 
 ---
 
@@ -75,6 +85,7 @@ flowchart LR
     Auth --> Routes["Route Handlers<br/>lifecycle rules"]
     Routes -->|Parameterized SQL| DB[("MySQL")]
     Routes -->|Image upload| CDN["Cloudinary"]
+    Client -->|Map tiles + geocoding| OSM["OpenStreetMap"]
 ```
 
 Every protected request first passes through authentication, authorization and ownership checks, followed by validation of the requested action. All of these checks run before any side effect, so a rejected request never uploads a file or touches the database.
@@ -131,6 +142,7 @@ erDiagram
         text description
         decimal latitude
         decimal longitude
+        varchar address
         text image_url
         text resolved_image_url
         varchar priority
@@ -158,7 +170,8 @@ erDiagram
 
 - **Current state and history are stored separately.** An issue's current status and current assignee are kept on the issue itself for fast reads, while their full histories live in dedicated tables. Each pair is updated inside a single database transaction, so they can never disagree.
 - **Evidence is never overwritten.** The citizen's original photo and the staff member's "after" photo are stored separately, so a completion photo can never replace the original evidence.
-- **Flexible status values.** Statuses, priorities and roles are stored as text with validation in the application rather than as database enums, so new values can be added without altering live tables.
+- **Flexible status values.** Statuses, priorities, roles and issue categories are stored as text with validation in the application rather than as database enums, so new values can be added without altering live tables. Growing from 4 to 20 issue categories required no database change.
+- **Coordinates and address together.** Coordinates place the issue on the map, while the readable address and landmark tell field staff exactly where to go.
 - **Precise coordinates.** Locations are stored as fixed-point decimals, avoiding floating-point rounding errors.
 
 ---
@@ -177,6 +190,7 @@ Security was treated as a core requirement rather than an afterthought.
 - **SQL injection prevention.** All database queries are parameterized.
 - **No user enumeration.** Login gives the same response for an unknown email and a wrong password.
 - **Restricted cross-origin access.** The API only accepts browser requests from the CivicFix frontend.
+- **Credentials stay in-house.** Calls to third-party services such as the geocoder never carry the user's login token.
 - **Correct HTTP semantics.** The API distinguishes between unauthenticated requests (401), unauthorized requests (403), invalid requests (400), missing resources (404) and conflicts with the current state (409).
 
 ---
@@ -195,8 +209,11 @@ Security was treated as a core requirement rather than an afterthought.
 - [x] Citizen reporting and tracking screens, with filters and distance-based sorting
 - [x] Employee task list and resolution workflow with proof-of-work photos
 - [x] Light and dark themes
-- [ ] Municipal admin dashboard (verify, assign, prioritize)
-- [ ] Map integration
+- [x] Municipal admin dashboard (verify, assign, prioritize) and user list
+- [x] City-wide issue map and tap-to-pick report locations
+- [x] Address search and reverse geocoding, for reporting away from the spot
+- [x] 20 issue categories plus custom "other" reports
+- [x] Mobile navigation, search, notifications and user profiles
 - [ ] Admin tools for managing user roles
 - [ ] Automated tests and input validation layer
 - [ ] Deployment

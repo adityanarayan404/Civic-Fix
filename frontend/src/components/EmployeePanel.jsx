@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { apiFetch, apiUpload } from '../api';
+import { useToast } from '../context/ToastContext';
 
 // Mirrors the backend's nextStatus lookup: the only step an employee can take
 const nextAction = {
@@ -8,6 +9,7 @@ const nextAction = {
 };
 
 function EmployeePanel({ issue, onUpdated }) {
+  const { showToast } = useToast();
   const [comment, setComment] = useState('');
   const [photo, setPhoto] = useState(null);
   const [error, setError] = useState('');
@@ -41,6 +43,13 @@ function EmployeePanel({ issue, onUpdated }) {
 
       setComment('');
       setPhoto(null);
+      showToast(
+        action?.status === 'IN_PROGRESS'
+          ? 'Work started'
+          : action?.status === 'RESOLVED'
+            ? 'Issue marked as resolved'
+            : 'After photo uploaded'
+      );
       onUpdated();
     } catch (err) {
       setError(err.message);

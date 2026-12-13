@@ -3,19 +3,18 @@ import { Navigate, useNavigate } from 'react-router';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch, apiUpload } from '../api';
 import { searchAddress, reverseGeocode } from '../geocode';
+import { useToast } from '../context/ToastContext';
+import LocationPicker from '../components/LocationPicker';
 
-const issueTypes = [
-  { value: 'POTHOLE', label: 'Pothole' },
-  { value: 'STREET_LIGHT', label: 'Street light' },
-  { value: 'GARBAGE', label: 'Garbage' },
-  { value: 'WATER_LEAKAGE', label: 'Water leakage' }
-];
+import { ISSUE_CATEGORIES } from '../issueTypes';
 
 function ReportIssue() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { showToast } = useToast();
 
   const [type, setType] = useState('POTHOLE');
+  const [customType, setCustomType] = useState(''); // only used when type is OTHER
   const [description, setDescription] = useState('');
   const [latitude, setLatitude] = useState('');
   const [longitude, setLongitude] = useState('');
@@ -90,6 +89,15 @@ function ReportIssue() {
     setResults([]);
   }
 
+  // Clicking the map sets the exact spot; we look up its address the same way GPS does
+  async function handleMapPick(lat, lng) {
+    setLatitude(lat);
+    setLongitude(lng);
+    setResults([]);
+    setLocationError('');
+    setAddress(await reverseGeocode(lat, lng));
+  }
+
   function switchMode(mode) {
     setLocationMode(mode);
     setLatitude('');
@@ -112,8 +120,8 @@ function ReportIssue() {
     if (!latitude || !longitude) {
       setError(
         locationMode === 'gps'
-          ? 'Please use your current location, or switch to "Enter address".'
-          : 'Search for the address and pick a result so we can place it on the map.'
+          ? 'Please use your current location, or tap the spot on the map.'
+          : 'Search for the address and pick a result, or tap the spot on the map.'
       );
       return;
     }
@@ -125,7 +133,14 @@ function ReportIssue() {
     try {
       const created = await apiFetch('/api/issues', {
         method: 'POST',
-        body: JSON.stringify({ type, description, latitude, longitude, address: fullAddress })
+        body: JSON.stringify({
+          type,
+          custom_type: type === 'OTHER' ? customType.trim() : null,
+          description,
+          latitude,
+          longitude,
+          address: fullAddress
+        })
       });
 
       if (photo) {
@@ -134,6 +149,7 @@ function ReportIssue() {
         await apiUpload(`/api/issues/${created.issue_id}/image`, formData);
       }
 
+      showToast('Issue reported. Thank you!');
       navigate(`/issues/${created.issue_id}`);
     } catch (err) {
       setError(err.message);
@@ -173,12 +189,28 @@ function ReportIssue() {
                 onChange={(e) => setType(e.target.value)}
                 className="w-full bg-white dark:bg-stone-950 border border-stone-300 dark:border-stone-700 rounded-md px-4 py-2.5 text-stone-900 dark:text-stone-100 bg-white focus:outline-none focus:border-stone-900 dark:focus:border-stone-400 transition-colors"
               >
-                {issueTypes.map((t) => (
-                  <option key={t.value} value={t.value}>
-                    {t.label}
-                  </option>
+                {/* <optgroup> shows a bold, unclickable heading for each category */}
+                {ISSUE_CATEGORIES.map((group) => (
+                  <optgroup key={group.category} label={group.category}>
+                    {group.types.map((t) => (
+                      <option key={t.value} value={t.value}>
+                        {t.label}
+                      </option>
+                    ))}
+                  </optgroup>
                 ))}
               </select>
+
+              {type === 'OTHER' && (
+                <input
+                  value={customType}
+                  onChange={(e) => setCustomType(e.target.value)}
+                  required
+                  maxLength={100}
+                  placeholder="What kind of issue is it? e.g. Broken bus shelter"
+                  className="mt-3 w-full bg-white dark:bg-stone-950 border border-stone-300 dark:border-stone-700 rounded-md px-4 py-2.5 text-stone-900 dark:text-stone-100 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:border-stone-900 dark:focus:border-stone-400 transition-colors"
+                />
+              )}
             </div>
 
             <div>
@@ -278,6 +310,14 @@ function ReportIssue() {
               {locationError && (
                 <p className="text-sm text-red-600 dark:text-red-400 mb-3">{locationError}</p>
               )}
+
+              {/* map: tap to set the spot, or to fine-tune what GPS / search found */}
+              <div className="mb-3">
+                <LocationPicker latitude={latitude} longitude={longitude} onPick={handleMapPick} />
+                <p className="text-xs text-stone-400 mt-1.5">
+                  Tap the map to place the pin on the exact spot.
+                </p>
+              </div>
 
               {/* confirmation once we have coordinates, with a link to double-check the spot */}
               {latitude && longitude && (

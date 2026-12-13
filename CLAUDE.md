@@ -313,7 +313,15 @@ Test uploads have created extra images in Cloudinary (`civicfix/` folder). They 
 
 ## 10. Current status / where we are
 
-**Phase: Phases 0–5 done and pushed (16 Nov 2026). Next: Phase 6 (Admin), then Phase 7 (map + deploy).**
+**Phase (13 Dec 2026): Phases 0–6 + 7a done and pushed. Next: Phase 7b, deployment (Aiven MySQL + Render + Vercel).**
+
+### Update 13 Dec 2026
+- Phase 6 built: `/admin` dashboard (status count cards, filters, search, next-step column), `AdminPanel` on issue detail (verify, assign/reassign, priority), `/admin/users`. Admins land on `/admin` after login. Priority route tested: 200 / 400 / 404.
+- Report by typed address: `src/geocode.js` (OpenStreetMap Nominatim, plain fetch so the JWT is never sent to a third party) + landmark field. Backend: `issues.address` column + `POST /api/issues` saves it.
+- Phase 7a: Leaflet + react-leaflet (OpenStreetMap tiles, `src/mapConfig.js`): `/map` page (status-coloured CircleMarkers, legend filter), tap-to-pick `LocationPicker` on Report Issue.
+- Also: mobile hamburger navbar (links from one `getLinks(user)` list), `ToastContext` notifications, search (`src/search.js`) on All Issues + Dashboard, "Load more" (9 per page), `/profile`, landing shows a fixed "100+ issues reported".
+- 20 issue types in 6 groups in `src/issueTypes.js` (`typeLabel()` everywhere; `TypeFilter` component). `OTHER` sends `custom_type`. **Pending backend:** `ALTER TABLE issues ADD COLUMN custom_type VARCHAR(100) NULL AFTER type;` + add `custom_type` to the `POST /api/issues` INSERT. Until then OTHER issues display as "Other".
+- Deploy plan: seed the cloud DB with 100+ realistic demo issues so the landing number is true; include `address` (and `custom_type`) columns in the cloud schema.
 
 ### Where we stopped (16 Nov 2026)
 - Phases 2–5 built by Claude directly under the new frontend agreement (see Working agreement): auth (AuthContext + localStorage, shared LoginForm with Citizen/Employee/Admin role tabs + post-login role check), portal-style single-screen landing (photo background, 3 frosted step cards, login card), All Issues (status/type filters + "Near me" Haversine sort with distances on cards), Issue detail (photos, map link, timeline, employee staff panel), My Issues, Report Issue (GPS + Cloudinary upload), My Tasks, full **dark mode** (navbar toggle, `.dark` class on `<html>`, localStorage, system default), polish (compressed images, custom favicon, skeleton loaders, hover/fade animations).

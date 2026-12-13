@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../api';
+import { useToast } from '../context/ToastContext';
 import PasswordInput from '../components/PasswordInput';
 
 function Register() {
@@ -12,6 +13,7 @@ function Register() {
   const [loading, setLoading] = useState(false);
 
   const { login } = useAuth();
+  const { showToast } = useToast();
   const navigate = useNavigate();
 
   async function handleRegister(e) {
@@ -31,6 +33,7 @@ function Register() {
         body: JSON.stringify({ email, password })
       });
       login(data.token, data.user);
+      showToast(`Account created. Welcome, ${data.user.name}!`);
       navigate('/');
     } catch (err) {
       setError(err.message);

@@ -6,6 +6,7 @@ import StatusBadge from '../components/StatusBadge';
 import EmployeePanel from '../components/EmployeePanel';
 import AdminPanel from '../components/AdminPanel';
 import PriorityBadge from '../components/PriorityBadge';
+import { typeLabel } from '../issueTypes';
 
 function formatDateTime(dateString) {
   return new Date(dateString).toLocaleString('en-IN', {
@@ -74,9 +75,9 @@ function IssueDetail() {
           ← All issues
         </Link>
 
-        <div className="flex items-center justify-between mt-4 mb-2">
+        <div className="flex items-start justify-between gap-4 mt-4 mb-2">
           <h1 className="font-serif text-4xl font-medium">
-            {issue.type.replace('_', ' ')}
+            {typeLabel(issue)}
           </h1>
           <StatusBadge status={issue.status} />
         </div>

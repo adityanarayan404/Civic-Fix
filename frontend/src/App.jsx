@@ -9,6 +9,8 @@ import ReportIssue from './pages/ReportIssue';
 import MyTasks from './pages/MyTasks';
 import AdminDashboard from './pages/AdminDashboard';
 import Users from './pages/Users';
+import MapView from './pages/MapView';
+import Profile from './pages/Profile';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import NotFound from './pages/NotFound';
@@ -27,6 +29,8 @@ function App() {
           <Route path="/my-tasks" element={<MyTasks />} />
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/admin/users" element={<Users />} />
+          <Route path="/map" element={<MapView />} />
+          <Route path="/profile" element={<Profile />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="*" element={<NotFound />} />

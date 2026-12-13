@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import StatusBadge from './StatusBadge';
+import { typeLabel } from '../issueTypes';
 
 function formatDate(dateString) {
   return new Date(dateString).toLocaleDateString('en-IN', {
@@ -23,7 +24,7 @@ function IssueCard({ issue, distance }) {
         <div className="w-full aspect-[16/9] overflow-hidden">
           <img
             src={issue.image_url}
-            alt={issue.type}
+            alt={typeLabel(issue)}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
           />
         </div>
@@ -34,9 +35,9 @@ function IssueCard({ issue, distance }) {
       )}
 
       <div className="p-5">
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="font-medium text-stone-900 dark:text-stone-100">
-            {issue.type.replace('_', ' ')}
+        <div className="flex items-start justify-between gap-3 mb-3">
+          <h3 className="font-medium text-stone-900 dark:text-stone-100 leading-snug">
+            {typeLabel(issue)}
           </h3>
           <StatusBadge status={issue.status} />
         </div>

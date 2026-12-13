@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { apiFetch } from '../api';
 import IssueCard from '../components/IssueCard';
 import SkeletonCard from '../components/SkeletonCard';
+import { matchesSearch } from '../search';
+import TypeFilter from '../components/TypeFilter';
 
 const statusOptions = ['ALL', 'REPORTED', 'VERIFIED', 'ASSIGNED', 'IN_PROGRESS', 'RESOLVED'];
-const typeOptions = ['ALL', 'POTHOLE', 'STREET_LIGHT', 'GARBAGE', 'WATER_LEAKAGE'];
+const PAGE_SIZE = 9; // 3 rows of 3 cards
 
 // Haversine formula: distance in km between two lat/lng points on a sphere
 function distanceKm(lat1, lon1, lat2, lon2) {
@@ -28,6 +30,14 @@ function Issues() {
   const [userLocation, setUserLocation] = useState(null);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState('');
+  const [search, setSearch] = useState('');
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
+  // New filters = new result list, so every filter change starts again from the first page
+  function changeFilter(setter, value) {
+    setter(value);
+    setVisibleCount(PAGE_SIZE);
+  }
 
   useEffect(() => {
     async function loadIssues() {
@@ -45,7 +55,7 @@ function Issues() {
 
   function handleNearMe() {
     if (userLocation) {
-      setUserLocation(null);
+      changeFilter(setUserLocation, null);
       return;
     }
     setLocationError('');
@@ -56,7 +66,7 @@ function Issues() {
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        setUserLocation({
+        changeFilter(setUserLocation, {
           lat: position.coords.latitude,
           lng: position.coords.longitude
         });
@@ -71,7 +81,8 @@ function Issues() {
 
   let visibleIssues = issues
     .filter((issue) => statusFilter === 'ALL' || issue.status === statusFilter)
-    .filter((issue) => typeFilter === 'ALL' || issue.type === typeFilter);
+    .filter((issue) => typeFilter === 'ALL' || issue.type === typeFilter)
+    .filter((issue) => matchesSearch(issue, search.trim()));
 
   if (userLocation) {
     visibleIssues = visibleIssues
@@ -97,9 +108,17 @@ function Issues() {
 
         {/* filter bar */}
         <div className="flex flex-wrap items-center gap-3 mb-8">
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => changeFilter(setSearch, e.target.value)}
+            placeholder="Search description, address, reporter..."
+            className="w-full sm:w-72 border border-stone-300 dark:border-stone-700 rounded-md px-3 py-2 text-sm text-stone-700 dark:text-stone-300 bg-white dark:bg-stone-900 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:border-stone-900 dark:focus:border-stone-400"
+          />
+
           <select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onChange={(e) => changeFilter(setStatusFilter, e.target.value)}
             className="border border-stone-300 dark:border-stone-700 rounded-md px-3 py-2 text-sm text-stone-700 dark:text-stone-300 bg-white dark:bg-stone-900 focus:outline-none focus:border-stone-900 dark:focus:border-stone-400"
           >
             {statusOptions.map((status) => (
@@ -109,17 +128,11 @@ function Issues() {
             ))}
           </select>
 
-          <select
+          <TypeFilter
             value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value)}
+            onChange={(value) => changeFilter(setTypeFilter, value)}
             className="border border-stone-300 dark:border-stone-700 rounded-md px-3 py-2 text-sm text-stone-700 dark:text-stone-300 bg-white dark:bg-stone-900 focus:outline-none focus:border-stone-900 dark:focus:border-stone-400"
-          >
-            {typeOptions.map((type) => (
-              <option key={type} value={type}>
-                {type === 'ALL' ? 'All types' : type.replace('_', ' ')}
-              </option>
-            ))}
-          </select>
+          />
 
           <button
             onClick={handleNearMe}
@@ -165,10 +178,21 @@ function Issues() {
         )}
 
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {visibleIssues.map((issue) => (
+          {visibleIssues.slice(0, visibleCount).map((issue) => (
             <IssueCard key={issue.id} issue={issue} distance={issue.distance} />
           ))}
         </div>
+
+        {visibleIssues.length > visibleCount && (
+          <div className="text-center mt-10">
+            <button
+              onClick={() => setVisibleCount(visibleCount + PAGE_SIZE)}
+              className="border border-stone-300 dark:border-stone-700 rounded-md px-6 py-2.5 text-sm font-medium text-stone-700 dark:text-stone-300 bg-white dark:bg-stone-900 hover:border-stone-900 hover:text-stone-900 dark:hover:border-white dark:hover:text-white transition-colors"
+            >
+              Load more ({visibleIssues.length - visibleCount} left)
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
