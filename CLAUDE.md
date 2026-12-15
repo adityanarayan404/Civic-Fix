@@ -214,6 +214,7 @@ Base URL: `http://localhost:5000`. Protected routes need the header `Authorizati
 | GET | `/api/issues/assigned` | `verifyToken` + `requireRole('EMPLOYEE')` | Employee's current tasks (`WHERE assigned_to = req.user.id`). Admins get 403 |
 | GET | `/api/issues/:id` | Public | 404 if not found |
 | GET | `/api/issues/:id/history` | Public | Timeline from `issue_updates`, JOIN users for updater name, oldest first |
+| GET | `/api/notifications` | `verifyToken` | Added 15 Dec 2026 (navbar bell). Latest 20 `issue_updates` on issues the user reported, plus ASSIGNED rows on issues assigned to them, excluding their own actions. Tested: no token 401, citizen 200 (13), employee 200 (3) |
 | PATCH | `/api/issues/:id/status` | `verifyToken` + `requireRole('EMPLOYEE','ADMIN')` + rules below | Updates `issues.status` + inserts `issue_updates` in one **transaction**; `updated_by = req.user.id` |
 | PATCH | `/api/issues/:id/priority` | `verifyToken` + `requireRole('ADMIN')` | Added 16 Nov 2026. Validates LOW/MEDIUM/HIGH/CRITICAL → else **400**; 404 if issue missing. **Not yet Postman-tested**; gets its UI in Phase 6 |
 | POST | `/api/issues/:id/assign` | `verifyToken` + `requireRole('ADMIN')` + rules below | One **transaction**: insert `assignments`, set `status = 'ASSIGNED'` and `assigned_to`, insert `issue_updates` (comment `"Assigned to <name>"`) |

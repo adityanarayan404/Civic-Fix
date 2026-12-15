@@ -4,11 +4,13 @@ import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../api';
 import { useToast } from '../context/ToastContext';
 import PasswordInput from './PasswordInput';
+import { DEMO_ACCOUNTS } from '../demoAccounts';
+import { HOME_FOR } from '../roles';
 
 const roles = [
-  { value: 'CITIZEN', label: 'Citizen' },
-  { value: 'EMPLOYEE', label: 'Employee' },
-  { value: 'ADMIN', label: 'Admin' }
+  { value: 'CITIZEN', label: 'Citizen', demoHint: 'report an issue and track it' },
+  { value: 'EMPLOYEE', label: 'Employee', demoHint: 'work on assigned tasks' },
+  { value: 'ADMIN', label: 'Admin', demoHint: 'verify, prioritise and assign' }
 ];
 
 function LoginForm({ autoFocus = false }) {
@@ -22,15 +24,15 @@ function LoginForm({ autoFocus = false }) {
   const { showToast } = useToast();
   const navigate = useNavigate();
 
-  async function handleLogin(e) {
-    e.preventDefault();
+  // Shared by the normal form and the demo button: same API call, same role check
+  async function logInAs(loginEmail, loginPassword, welcomeMessage) {
     setError('');
     setLoading(true);
 
     try {
       const data = await apiFetch('/api/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ email, password })
+        body: JSON.stringify({ email: loginEmail, password: loginPassword })
       });
 
       if (data.user.role !== role) {
@@ -41,14 +43,26 @@ function LoginForm({ autoFocus = false }) {
       }
 
       login(data.token, data.user);
-      showToast(`Welcome back, ${data.user.name}`);
-      navigate(data.user.role === 'ADMIN' ? '/admin' : '/');
+      showToast(welcomeMessage || `Welcome back, ${data.user.name}`);
+      navigate(HOME_FOR[data.user.role] || '/');
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
     }
   }
+
+  function handleLogin(e) {
+    e.preventDefault();
+    logInAs(email, password);
+  }
+
+  function handleDemoLogin() {
+    const demo = DEMO_ACCOUNTS[role];
+    logInAs(demo.email, demo.password, `Demo mode: you're logged in as a ${role.toLowerCase()}`);
+  }
+
+  const currentRole = roles.find((r) => r.value === role);
 
   return (
     <div>
@@ -100,9 +114,25 @@ function LoginForm({ autoFocus = false }) {
           disabled={loading}
           className="w-full bg-stone-900 dark:bg-white text-white dark:text-stone-900 text-sm font-medium rounded-md py-3 hover:bg-stone-700 dark:hover:bg-stone-200 transition-colors disabled:opacity-50"
         >
-          {loading ? 'Logging in...' : `Login as ${roles.find((r) => r.value === role).label}`}
+          {loading ? 'Logging in...' : `Login as ${currentRole.label}`}
         </button>
       </form>
+
+      {/* one-click demo for recruiters: uses the role tab that is selected above */}
+      <div className="flex items-center gap-3 my-5 text-[10px] uppercase tracking-[0.25em] text-stone-400">
+        <span className="flex-1 h-px bg-stone-200 dark:bg-stone-700" />
+        or
+        <span className="flex-1 h-px bg-stone-200 dark:bg-stone-700" />
+      </div>
+      <button
+        type="button"
+        onClick={handleDemoLogin}
+        disabled={loading}
+        className="w-full border border-amber-300 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/10 text-amber-900 dark:text-amber-200 rounded-md py-3 px-4 text-sm hover:bg-amber-100 dark:hover:bg-amber-500/20 transition-colors disabled:opacity-50"
+      >
+        <span className="font-medium">⚡ Try the {currentRole.label.toLowerCase()} demo</span>
+        <span className="block text-xs opacity-75 mt-0.5">No sign-up needed: {currentRole.demoHint}</span>
+      </button>
 
       {role === 'CITIZEN' && (
         <p className="text-sm text-stone-500 dark:text-stone-400 mt-6 text-center">

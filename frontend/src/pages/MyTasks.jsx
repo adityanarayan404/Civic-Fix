@@ -5,6 +5,19 @@ import { apiFetch } from '../api';
 import IssueCard from '../components/IssueCard';
 import SkeletonCard from '../components/SkeletonCard';
 
+// Lower number = more urgent, so sorting by this puts CRITICAL first
+const priorityRank = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
+
+function TaskGrid({ issues }) {
+  return (
+    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      {issues.map((issue) => (
+        <IssueCard key={issue.id} issue={issue} />
+      ))}
+    </div>
+  );
+}
+
 function MyTasks() {
   const { user } = useAuth();
   const [issues, setIssues] = useState([]);
@@ -30,6 +43,15 @@ function MyTasks() {
   if (!user || user.role !== 'EMPLOYEE') {
     return <Navigate to="/" replace />;
   }
+
+  // Open tasks first, most urgent at the top. The API already returns newest first,
+  // and sort() keeps that order for tasks with the same priority.
+  const openTasks = issues
+    .filter((issue) => issue.status !== 'RESOLVED')
+    .sort((a, b) => (priorityRank[a.priority] ?? 9) - (priorityRank[b.priority] ?? 9));
+  const completedTasks = issues.filter((issue) => issue.status === 'RESOLVED');
+
+  const sectionTitle = 'flex items-baseline gap-3 text-[11px] uppercase tracking-[0.25em] text-stone-500 dark:text-stone-400 mb-4';
 
   return (
     <div className="min-h-screen bg-stone-100 dark:bg-stone-950 pt-28 pb-16 px-6">
@@ -57,11 +79,30 @@ function MyTasks() {
           <p className="text-stone-500 dark:text-stone-400">No issues are assigned to you right now.</p>
         )}
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {issues.map((issue) => (
-            <IssueCard key={issue.id} issue={issue} />
-          ))}
-        </div>
+        {!loading && !error && issues.length > 0 && (
+          <>
+            <h2 className={sectionTitle}>
+              Open <span className="text-stone-900 dark:text-white font-medium tracking-normal">{openTasks.length}</span>
+            </h2>
+            {openTasks.length > 0 ? (
+              <TaskGrid issues={openTasks} />
+            ) : (
+              <p className="text-stone-500 dark:text-stone-400">All caught up. No open tasks right now. 🎉</p>
+            )}
+
+            {completedTasks.length > 0 && (
+              <div className="mt-14">
+                <h2 className={sectionTitle}>
+                  Completed <span className="text-stone-900 dark:text-white font-medium tracking-normal">{completedTasks.length}</span>
+                </h2>
+                {/* slightly faded so the eye goes to open work first */}
+                <div className="opacity-75 hover:opacity-100 transition-opacity">
+                  <TaskGrid issues={completedTasks} />
+                </div>
+              </div>
+            )}
+          </>
+        )}
       </div>
     </div>
   );

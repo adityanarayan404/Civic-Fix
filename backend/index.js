@@ -217,6 +217,31 @@ app.get('/api/issues/:id/history', async (req, res) => {
   }
 });
 
+app.get('/api/notifications', verifyToken, async (req, res) => {
+  try {
+    const userId = req.user.id;
+
+    const [rows] = await db.query(
+      `SELECT issue_updates.id, issue_updates.issue_id, issue_updates.status,
+              issue_updates.comment, issue_updates.created_at,
+              issues.type, users.name AS updated_by
+       FROM issue_updates
+       JOIN issues ON issue_updates.issue_id = issues.id
+       JOIN users ON issue_updates.updated_by = users.id
+       WHERE (issues.user_id = ? OR (issues.assigned_to = ? AND issue_updates.status = 'ASSIGNED'))
+         AND issue_updates.updated_by != ?
+       ORDER BY issue_updates.created_at DESC
+       LIMIT 20`,
+      [userId, userId, userId]
+    );
+
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Something went wrong' });
+  }
+});
+
 const bcrypt = require('bcrypt');
 
 app.post('/api/auth/register', async (req, res) => {
