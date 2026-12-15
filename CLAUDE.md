@@ -83,7 +83,7 @@ GitHub: https://github.com/adityanarayan404/Civic-Fix (public, branch `main`)
 | Auth state | Context API (not Redux; app is small) | Done (`AuthContext` + localStorage) |
 | HTTP | **fetch** (built-in) | Done (`src/api.js`: `apiFetch` JSON + JWT, `apiUpload` FormData) |
 | Maps | Mapbox or Google Maps (undecided) | Planned |
-| Deploy | Vercel (frontend) + cloud host and cloud MySQL (backend) | Not started |
+| Deploy | Vercel (frontend) + Render (backend) + TiDB Cloud Starter (DB) | **Live** (15 Dec 2026): https://civic-fix-app.vercel.app |
 
 Do **not** use `create-react-app` (deprecated). Node version on his machine: v24.
 
@@ -315,13 +315,22 @@ Test uploads have created extra images in Cloudinary (`civicfix/` folder). They 
 
 ## 10. Current status / where we are
 
-**Phase (15 Dec 2026): Phases 0–6 + 7a done. Phase 7b deployment in progress: Vercel (frontend) + Render (backend) + TiDB Cloud Starter (MySQL-compatible DB).**
+**Phase (15 Dec 2026): Phases 0–6 + 7a done. Phase 7b deployment LIVE: Vercel (frontend) + Render (backend) + TiDB Cloud Starter (MySQL-compatible DB).**
+
+### Live deployment (15 Dec 2026)
+- Frontend: https://civic-fix-app.vercel.app (Vercel, root `frontend`, env `VITE_API_URL=https://civic-fix-w4mb.onrender.com`). Pushing to `main` auto-redeploys both Vercel and Render.
+- Backend: https://civic-fix-w4mb.onrender.com (Render free, Singapore, root `backend`, build `npm install`, start `npm start`). `FRONTEND_URL=https://civic-fix-app.vercel.app` (CORS verified).
+- DB: TiDB Starter instance `civicfix`, Singapore, host `gateway01.ap-southeast-1.prod.aws.tidbcloud.com:4000`, user `49VXjnuLvpXx9Vz.root` (the prefix is required). Copied from local with mysqldump (`--databases civicfix --set-gtid-purged=OFF --no-tablespaces --result-file=...`) and imported with `mysql --ssl-mode=REQUIRED -e "source ..."` (ignore the harmless `cp850` error on the last line; add `--default-character-set=utf8mb4` to avoid it). Live JWT_SECRET is a new random one (differs from local).
+- UptimeRobot pings the Render URL every 5 min so it never sleeps.
+- Local and cloud DBs are now separate: demo data changes made locally do not appear live.
+- Live link added to README (top + status note + roadmap) and to his resume (15 Dec 2026; all 9 resume PDF links verified).
+- Remaining: Aditya's own click-through on the live site (report with photo, employee start/resolve, admin dashboard); optionally delete junk accounts (hacker@, old plaintext seed users 1–4) from the LIVE DB, since anyone using the demo admin can see Admin → Users.
 
 ### Deployment decisions (15 Dec 2026)
 - **Aiven is out:** it stopped creating free MySQL services on 6 Nov 2026 and deletes the rest on 21 Dec 2026. Using **TiDB Cloud Starter** (free, no card, 5 GiB; MySQL-compatible; no stored procedures/triggers, which CivicFix doesn't use).
 - Code is deploy-ready: `frontend/src/api.js` reads `VITE_API_URL` (fallback localhost:5000); `frontend/vercel.json` SPA rewrite; `backend/index.js` CORS reads `FRONTEND_URL`, `PORT` from env; `backend/config/db.js` reads `DB_PORT` and enables verified TLS when `DB_SSL=true`.
 - Render env vars to set: `DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME, DB_SSL=true, JWT_SECRET (new, long, random), CLOUDINARY_*, FRONTEND_URL`. Vercel: `VITE_API_URL` = Render URL.
-- Render free tier sleeps after 15 min: add a cron-job.org ping every 10 min.
+- Render free tier sleeps after 15 min: solved with an UptimeRobot ping every 5 min.
 - Demo data lives in the local DB (9 issues with CC0 photos on Cloudinary, mixed statuses; Employee Three has 3 open + 3 resolved tasks). Copy it to TiDB with mysqldump, then point `frontend/src/demoAccounts.js` at the demo accounts.
 - Also added 15 Dec: one-click demo login, navbar profile menu, count badges, demo role switcher, notification bell (`GET /api/notifications`), About page, My Tasks open-first sections.
 

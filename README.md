@@ -15,6 +15,8 @@ CivicFix enables citizens to report infrastructure concerns such as road damage,
 ![Leaflet](https://img.shields.io/badge/Leaflet-199900?style=flat&logo=leaflet&logoColor=white)
 ![OpenStreetMap](https://img.shields.io/badge/OpenStreetMap-7EBC6F?style=flat&logo=openstreetmap&logoColor=white)
 
+**🌐 Live demo: [civic-fix-app.vercel.app](https://civic-fix-app.vercel.app)**, with one-click demo logins for the citizen, employee and admin roles.
+
 ---
 
 ## 🚧 The Problem
@@ -29,7 +31,7 @@ CivicFix is built around three ideas:
 2. **Role-based workflow.** Citizens report, administrators verify and assign, and employees resolve. Each role can only perform the actions it is responsible for, and every issue moves through a fixed lifecycle.
 3. **Full transparency.** Every status change and assignment is stored in an audit trail recording who made it, when, and why, and citizens can view that timeline at any time.
 
-> **Project status:** The backend (REST API, authentication, database and image storage) and the React frontend are feature-complete for all three roles. Citizens report issues by GPS, typed address or a tap on the map; administrators verify, prioritize and assign them from a dashboard; employees resolve them with proof-of-work photos; and every issue can be followed on a city-wide map and a full timeline. The interface is mobile-friendly, with light and dark themes. Deployment is next.
+> **Project status:** The backend (REST API, authentication, database and image storage) and the React frontend are feature-complete for all three roles. Citizens report issues by GPS, typed address or a tap on the map; administrators verify, prioritize and assign them from a dashboard; employees resolve them with proof-of-work photos; and every issue can be followed on a city-wide map and a full timeline. The interface is mobile-friendly, with light and dark themes. The app is deployed on Vercel (frontend), Render (API) and TiDB Cloud (MySQL-compatible database).
 
 ---
 
@@ -214,9 +216,9 @@ Security was treated as a core requirement rather than an afterthought.
 - [x] Address search and reverse geocoding, for reporting away from the spot
 - [x] 20 issue categories plus custom "other" reports
 - [x] Mobile navigation, search, notifications and user profiles
+- [x] Deployment (Vercel, Render, TiDB Cloud) with uptime monitoring
 - [ ] Admin tools for managing user roles
 - [ ] Automated tests and input validation layer
-- [ ] Deployment
 
 ---
 
