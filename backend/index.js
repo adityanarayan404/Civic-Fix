@@ -11,7 +11,7 @@ const upload = multer({ storage });
 const { verifyToken, requireRole } = require('./middleware/auth');
 
 const app = express();
-app.use(cors({ origin: 'http://localhost:5173' }));
+app.use(cors({ origin: process.env.FRONTEND_URL || 'http://localhost:5173' }));
 
 app.use(express.json());
 
@@ -30,12 +30,12 @@ app.get('/api/users', verifyToken, requireRole('ADMIN'), async (req, res) => {
 });
 app.post('/api/issues', verifyToken, async (req, res) => {
   try {
-    const { type, description, latitude, longitude, address } = req.body;
+    const { type, custom_type, description, latitude, longitude, address } = req.body;
     const userId = req.user.id;
 
     const [result] = await db.query(
-      'INSERT INTO issues (user_id, type, description, latitude, longitude, address) VALUES (?, ?, ?, ?, ?, ?)',
-      [userId, type, description, latitude, longitude, address || null]
+      'INSERT INTO issues (user_id, type, custom_type, description, latitude, longitude, address) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [userId, type, custom_type || null, description, latitude, longitude, address || null]
     );
 
     res.status(201).json({
@@ -407,7 +407,7 @@ app.post('/api/issues/:id/assign', verifyToken, requireRole('ADMIN'), async (req
   }
 });
 
-const PORT = 5000;
+const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);

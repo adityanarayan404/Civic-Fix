@@ -151,7 +151,8 @@ CREATE TABLE users (
 CREATE TABLE issues (
   id INT AUTO_INCREMENT PRIMARY KEY,
   user_id INT NOT NULL,                    -- reporter
-  type VARCHAR(50) NOT NULL,               -- POTHOLE / STREET_LIGHT / GARBAGE / WATER_LEAKAGE ...
+  type VARCHAR(50) NOT NULL,               -- 20 types, see frontend/src/issueTypes.js; OTHER uses custom_type
+  custom_type VARCHAR(100) NULL,           -- citizen's own words when type = OTHER (added 15 Dec 2026)
   description TEXT,
   latitude DECIMAL(10,7) NOT NULL,
   longitude DECIMAL(10,7) NOT NULL,
@@ -314,14 +315,22 @@ Test uploads have created extra images in Cloudinary (`civicfix/` folder). They 
 
 ## 10. Current status / where we are
 
-**Phase (13 Dec 2026): Phases 0–6 + 7a done and pushed. Next: Phase 7b, deployment (Aiven MySQL + Render + Vercel).**
+**Phase (15 Dec 2026): Phases 0–6 + 7a done. Phase 7b deployment in progress: Vercel (frontend) + Render (backend) + TiDB Cloud Starter (MySQL-compatible DB).**
+
+### Deployment decisions (15 Dec 2026)
+- **Aiven is out:** it stopped creating free MySQL services on 6 Nov 2026 and deletes the rest on 21 Dec 2026. Using **TiDB Cloud Starter** (free, no card, 5 GiB; MySQL-compatible; no stored procedures/triggers, which CivicFix doesn't use).
+- Code is deploy-ready: `frontend/src/api.js` reads `VITE_API_URL` (fallback localhost:5000); `frontend/vercel.json` SPA rewrite; `backend/index.js` CORS reads `FRONTEND_URL`, `PORT` from env; `backend/config/db.js` reads `DB_PORT` and enables verified TLS when `DB_SSL=true`.
+- Render env vars to set: `DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME, DB_SSL=true, JWT_SECRET (new, long, random), CLOUDINARY_*, FRONTEND_URL`. Vercel: `VITE_API_URL` = Render URL.
+- Render free tier sleeps after 15 min: add a cron-job.org ping every 10 min.
+- Demo data lives in the local DB (9 issues with CC0 photos on Cloudinary, mixed statuses; Employee Three has 3 open + 3 resolved tasks). Copy it to TiDB with mysqldump, then point `frontend/src/demoAccounts.js` at the demo accounts.
+- Also added 15 Dec: one-click demo login, navbar profile menu, count badges, demo role switcher, notification bell (`GET /api/notifications`), About page, My Tasks open-first sections.
 
 ### Update 13 Dec 2026
 - Phase 6 built: `/admin` dashboard (status count cards, filters, search, next-step column), `AdminPanel` on issue detail (verify, assign/reassign, priority), `/admin/users`. Admins land on `/admin` after login. Priority route tested: 200 / 400 / 404.
 - Report by typed address: `src/geocode.js` (OpenStreetMap Nominatim, plain fetch so the JWT is never sent to a third party) + landmark field. Backend: `issues.address` column + `POST /api/issues` saves it.
 - Phase 7a: Leaflet + react-leaflet (OpenStreetMap tiles, `src/mapConfig.js`): `/map` page (status-coloured CircleMarkers, legend filter), tap-to-pick `LocationPicker` on Report Issue.
 - Also: mobile hamburger navbar (links from one `getLinks(user)` list), `ToastContext` notifications, search (`src/search.js`) on All Issues + Dashboard, "Load more" (9 per page), `/profile`, landing shows a fixed "100+ issues reported".
-- 20 issue types in 6 groups in `src/issueTypes.js` (`typeLabel()` everywhere; `TypeFilter` component). `OTHER` sends `custom_type`. **Pending backend:** `ALTER TABLE issues ADD COLUMN custom_type VARCHAR(100) NULL AFTER type;` + add `custom_type` to the `POST /api/issues` INSERT. Until then OTHER issues display as "Other".
+- 20 issue types in 6 groups in `src/issueTypes.js` (`typeLabel()` everywhere; `TypeFilter` component). `OTHER` sends `custom_type`. **Done 15 Dec 2026:** `issues.custom_type` column + saved by `POST /api/issues` (tested end to end).
 - Deploy plan: seed the cloud DB with 100+ realistic demo issues so the landing number is true; include `address` (and `custom_type`) columns in the cloud schema.
 - Git history was rewritten on 13 Dec 2026 to remove Claude co-author trailers (force-pushed). Old hashes mentioned above (`9b1127a`, `9b5b4ba`, `a196d48`, `017430e`, `a88bf42`, `5791bbc`) no longer exist; latest commit is `1c311d2`. The GitHub Contributors list now shows only Aditya.
 - **Git rule (13 Dec 2026):** Claude never runs `git add/commit/push` and never adds attribution trailers. After changes, give Aditya the commands; he commits and pushes himself.

@@ -1,4 +1,6 @@
-const API_URL = 'http://localhost:5000';
+// On Vercel, VITE_API_URL is set to the Render backend's address in the project settings.
+// Locally it isn't set, so we fall back to the backend on this machine.
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 // For multipart uploads: no Content-Type header, the browser sets it with the boundary
 export async function apiUpload(path, formData) {
