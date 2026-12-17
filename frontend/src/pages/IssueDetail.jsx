@@ -68,6 +68,8 @@ function IssueDetail() {
     );
   }
 
+  const hasPhotos = issue.image_url || issue.resolved_image_url;
+
   return (
     <div className="min-h-screen bg-stone-100 dark:bg-stone-950 pt-28 pb-16 px-6">
       <div className="max-w-4xl mx-auto fade-up">
@@ -86,64 +88,68 @@ function IssueDetail() {
           <PriorityBadge priority={issue.priority} />
         </p>
 
+        {/* Photo(s) on the left, description on the right (stacked on phones), then the staff actions */}
+        <div className="grid md:grid-cols-2 gap-6 mb-6">
+          {hasPhotos && (
+            <div className="space-y-6">
+              {issue.image_url && (
+                <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl p-4">
+                  <h2 className="text-[11px] uppercase tracking-[0.25em] text-stone-500 dark:text-stone-400 mb-3">
+                    Reported photo
+                  </h2>
+                  <img
+                    src={issue.image_url}
+                    alt="Issue as reported"
+                    className="w-full aspect-[4/3] object-cover rounded-lg"
+                  />
+                </div>
+              )}
+              {issue.resolved_image_url && (
+                <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl p-4">
+                  <h2 className="text-[11px] uppercase tracking-[0.25em] text-stone-500 dark:text-stone-400 mb-3">
+                    After resolution
+                  </h2>
+                  <img
+                    src={issue.resolved_image_url}
+                    alt="Issue after resolution"
+                    className="w-full aspect-[4/3] object-cover rounded-lg"
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* without photos the description takes the full width */}
+          <div className={`bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl p-6 ${hasPhotos ? '' : 'md:col-span-2'}`}>
+            <h2 className="text-[11px] uppercase tracking-[0.25em] text-stone-500 dark:text-stone-400 mb-3">
+              Description
+            </h2>
+            <p className="text-stone-700 dark:text-stone-300 leading-relaxed">{issue.description}</p>
+            {issue.address && (
+              <>
+                <h2 className="text-[11px] uppercase tracking-[0.25em] text-stone-500 dark:text-stone-400 mt-6 mb-2">
+                  Location
+                </h2>
+                <p className="text-stone-700 dark:text-stone-300 leading-relaxed">{issue.address}</p>
+              </>
+            )}
+            <a
+              href={`https://www.google.com/maps?q=${issue.latitude},${issue.longitude}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-block mt-4 text-sm text-stone-900 dark:text-white underline underline-offset-4 hover:text-stone-600 dark:hover:text-stone-300"
+            >
+              View location on map
+            </a>
+          </div>
+        </div>
+
         {user && user.role === 'ADMIN' && (
           <AdminPanel issue={issue} onUpdated={() => setReloadKey((k) => k + 1)} />
         )}
 
         {user && user.role === 'EMPLOYEE' && issue.assigned_to === user.id && (
           <EmployeePanel issue={issue} onUpdated={() => setReloadKey((k) => k + 1)} />
-        )}
-
-        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl p-6 mb-6">
-          <h2 className="text-[11px] uppercase tracking-[0.25em] text-stone-500 dark:text-stone-400 mb-3">
-            Description
-          </h2>
-          <p className="text-stone-700 dark:text-stone-300 leading-relaxed">{issue.description}</p>
-          {issue.address && (
-            <>
-              <h2 className="text-[11px] uppercase tracking-[0.25em] text-stone-500 dark:text-stone-400 mt-6 mb-2">
-                Location
-              </h2>
-              <p className="text-stone-700 dark:text-stone-300 leading-relaxed">{issue.address}</p>
-            </>
-          )}
-          <a
-            href={`https://www.google.com/maps?q=${issue.latitude},${issue.longitude}`}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-block mt-4 text-sm text-stone-900 dark:text-white underline underline-offset-4 hover:text-stone-600 dark:hover:text-stone-300"
-          >
-            View location on map
-          </a>
-        </div>
-
-        {(issue.image_url || issue.resolved_image_url) && (
-          <div className="grid sm:grid-cols-2 gap-6 mb-6">
-            {issue.image_url && (
-              <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl p-4">
-                <h2 className="text-[11px] uppercase tracking-[0.25em] text-stone-500 dark:text-stone-400 mb-3">
-                  Reported photo
-                </h2>
-                <img
-                  src={issue.image_url}
-                  alt="Issue as reported"
-                  className="w-full aspect-[4/3] object-cover rounded-lg"
-                />
-              </div>
-            )}
-            {issue.resolved_image_url && (
-              <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl p-4">
-                <h2 className="text-[11px] uppercase tracking-[0.25em] text-stone-500 dark:text-stone-400 mb-3">
-                  After resolution
-                </h2>
-                <img
-                  src={issue.resolved_image_url}
-                  alt="Issue after resolution"
-                  className="w-full aspect-[4/3] object-cover rounded-lg"
-                />
-              </div>
-            )}
-          </div>
         )}
 
         <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl p-6">

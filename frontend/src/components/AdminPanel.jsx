@@ -4,6 +4,31 @@ import { useToast } from '../context/ToastContext';
 
 const priorities = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
 
+// Numbered step title: a tick when done, a lock while it can't be used yet
+function StepHeading({ number, title, done, locked }) {
+  let circleClass = 'border border-stone-300 dark:border-stone-600 text-stone-600 dark:text-stone-300';
+  if (done) circleClass = 'bg-emerald-600 text-white';
+  if (locked) circleClass = 'border border-stone-200 dark:border-stone-700 text-stone-400 dark:text-stone-500';
+
+  return (
+    <div className="flex items-center gap-3 mb-3">
+      <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium shrink-0 ${circleClass}`}>
+        {done ? '✓' : number}
+      </span>
+      <span className={`text-sm font-medium ${locked ? 'text-stone-400 dark:text-stone-500' : 'text-stone-900 dark:text-stone-100'}`}>
+        {title}
+      </span>
+      {done && <span className="text-[11px] uppercase tracking-[0.2em] text-emerald-600 dark:text-emerald-400">Done</span>}
+      {locked && (
+        <svg viewBox="0 0 24 24" className="w-4 h-4 text-stone-400 dark:text-stone-500" fill="none" stroke="currentColor" strokeWidth="2" aria-label="Locked">
+          <rect x="5" y="11" width="14" height="10" rx="2" />
+          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+        </svg>
+      )}
+    </div>
+  );
+}
+
 function AdminPanel({ issue, onUpdated }) {
   const { showToast } = useToast();
   const [employees, setEmployees] = useState([]);
@@ -118,10 +143,11 @@ function AdminPanel({ issue, onUpdated }) {
         </div>
       </div>
 
-      {canVerify && (
-        <div className="mt-6 pt-6 border-t border-stone-200 dark:border-stone-800">
-          <label className={labelClass}>Verify report</label>
-          <div className="flex flex-col sm:flex-row gap-3">
+      {/* Step 1: verify. Once done it collapses into a "Verified" line */}
+      <div className="mt-6 pt-6 border-t border-stone-200 dark:border-stone-800">
+        <StepHeading number={1} title="Verify report" done={!canVerify} />
+        {canVerify ? (
+          <div className="flex flex-col sm:flex-row gap-3 sm:pl-9">
             <input
               value={comment}
               onChange={(e) => setComment(e.target.value)}
@@ -132,19 +158,27 @@ function AdminPanel({ issue, onUpdated }) {
               {loading ? 'Saving...' : 'Verify issue'}
             </button>
           </div>
-          <p className="text-xs text-stone-400 mt-2">An issue must be verified before it can be assigned.</p>
-        </div>
-      )}
+        ) : (
+          <p className="text-sm text-stone-500 dark:text-stone-400 sm:pl-9">This report has been checked and verified.</p>
+        )}
+      </div>
 
-      {canAssign && (
-        <form onSubmit={handleAssign} className="mt-6 pt-6 border-t border-stone-200 dark:border-stone-800">
-          <label className={labelClass}>{issue.assigned_to ? 'Reassign' : 'Assign to employee'}</label>
+      {/* Step 2: assign. Always visible, but locked until step 1 is done (and after resolution) */}
+      <form onSubmit={handleAssign} className="mt-6 pt-6 border-t border-stone-200 dark:border-stone-800">
+        <StepHeading
+          number={2}
+          title={issue.assigned_to ? 'Reassign to employee' : 'Assign to employee'}
+          done={false}
+          locked={!canAssign}
+        />
+        {/* a disabled fieldset disables every input and button inside it at once */}
+        <fieldset disabled={!canAssign || loading} className={`sm:pl-9 transition-opacity ${canAssign ? '' : 'opacity-50'}`}>
           <div className="flex flex-col sm:flex-row gap-3">
             <select
               value={employeeId}
               onChange={(e) => setEmployeeId(e.target.value)}
               required
-              className={inputClass}
+              className={`${inputClass} disabled:cursor-not-allowed`}
             >
               <option value="">Select an employee</option>
               {employees.map((emp) => (
@@ -153,15 +187,17 @@ function AdminPanel({ issue, onUpdated }) {
                 </option>
               ))}
             </select>
-            <button type="submit" disabled={loading || !employeeId} className={`${buttonClass} shrink-0`}>
+            <button type="submit" disabled={!employeeId} className={`${buttonClass} shrink-0 disabled:cursor-not-allowed`}>
               {loading ? 'Saving...' : issue.assigned_to ? 'Reassign' : 'Assign'}
             </button>
           </div>
-          {issue.status === 'IN_PROGRESS' && (
-            <p className="text-xs text-stone-400 mt-2">Reassigning moves the issue back to ASSIGNED.</p>
-          )}
-        </form>
-      )}
+        </fieldset>
+        <p className="text-xs text-stone-400 mt-2 sm:pl-9">
+          {issue.status === 'REPORTED' && 'Unlocks once the report is verified.'}
+          {issue.status === 'RESOLVED' && 'Resolved issues cannot be reassigned.'}
+          {issue.status === 'IN_PROGRESS' && 'Reassigning moves the issue back to ASSIGNED.'}
+        </p>
+      </form>
     </div>
   );
 }
