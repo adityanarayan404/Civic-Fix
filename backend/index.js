@@ -18,8 +18,8 @@ app.use(express.json());
 app.get("/", (req, res) => {
   res.send("CivicFix backend is alive!");
 });
-app.get("/loaderio-12e2ee7c256bf32d0fdd446018282d85/", (req, res) => {
-  res.send("loaderio-12e2ee7c256bf32d0fdd446018282d85");
+app.get("/loaderio-6892d65d8f105874e7d13b3bcd80a0ee/", (req, res) => {
+  res.send("loaderio-6892d65d8f105874e7d13b3bcd80a0ee");
 });
 app.get("/api/users", verifyToken, requireRole("ADMIN"), async (req, res) => {
   try {
