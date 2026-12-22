@@ -197,6 +197,25 @@ Security was treated as a core requirement rather than an afterthought.
 
 ---
 
+## ⚡ Performance
+
+The live API was load-tested with [loader.io](https://loader.io) on free-tier hosting (Render + TiDB Cloud, Singapore). Each test ran for one minute against the public issues list, the most frequently requested endpoint.
+
+| Load | Requests | Successful | Errors | Avg response | Peak concurrent |
+|---|---|---|---|---|---|
+| ~4 req/s | 250 | 250 | 0 | 276 ms | ~8 |
+| ~17 req/s | 1,000 | 984 | 0 | 278 ms | ~31 |
+| 50 req/s | 3,000 | 2,999 | 0 | 280 ms | ~100 |
+| 100 req/s | 6,000 | 5,986 | 0 | 261 ms | ~145 |
+| **150 req/s** | **9,000** | **8,970** | **0** | **294 ms** | **~240** |
+
+- **0% error rate across 18,000+ requests.** There were no timeouts, server errors or dropped connections. The few requests not counted were still in flight when each one-minute window closed.
+- **Stable under load.** Traffic grew 36×, while the average response time rose by only 18 ms.
+- **Most of the latency is distance.** The fastest response stayed around 235 ms in every test, which is mostly the network round trip from the test servers to Singapore.
+- **First sign of pressure at 150 req/s.** Response times briefly rose while new database connections were opening, then settled back to 250–300 ms. Caching the public issues list and enlarging the connection pool are the next steps for higher traffic.
+
+---
+
 ## 🗺️ Roadmap
 
 - [x] REST API for issues, status updates, history and assignments
@@ -217,6 +236,7 @@ Security was treated as a core requirement rather than an afterthought.
 - [x] 20 issue categories plus custom "other" reports
 - [x] Mobile navigation, search, notifications and user profiles
 - [x] Deployment (Vercel, Render, TiDB Cloud) with uptime monitoring
+- [x] Load testing of the live API (150 requests per second, 0% errors)
 - [ ] Admin tools for managing user roles
 - [ ] Automated tests and input validation layer
 
